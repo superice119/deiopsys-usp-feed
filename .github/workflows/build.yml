@@ -1,8 +1,8 @@
 name: Build packages
 
-# Builds the iopsys USP feed (bbfdm + iopsys obuspa fork + libeasy) as OpenWrt
-# .ipk packages for mt7621 and rk3308, using the official OpenWrt SDK via
-# openwrt/gh-action-sdk.
+# Builds the deiopsys USP feed (bbfdm + de-iopsys'd obuspa + libeasy + sysmngr
+# + timemngr) as OpenWrt .ipk packages for mt7621 and rk3308, using the
+# official OpenWrt SDK via openwrt/gh-action-sdk.
 #
 #   board    OpenWrt target     package arch
 #   mt7621   ramips/mt7621      mipsel_24kc
@@ -28,7 +28,7 @@ concurrency:
 env:
   # default OpenWrt version when not triggered via workflow_dispatch
   DEFAULT_VERSION: '24.10.7'
-  FEEDNAME: iopsys_usp
+  FEEDNAME: deiopsys_usp
 
 jobs:
   build:
