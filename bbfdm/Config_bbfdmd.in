@@ -2,7 +2,7 @@ if PACKAGE_bbfdmd
 
 config BBF_VENDOR_PREFIX
 	string "Vendor Prefix"
-	default "X_IOWRT_EU_"
+	default "X_HRGW_"
 
 config BBF_OBFUSCATION_KEY
 	string "Obfuscation key"

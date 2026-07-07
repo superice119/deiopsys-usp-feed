@@ -33,7 +33,8 @@ Summary:
 | File | Change |
 |---|---|
 | `obuspa/files/etc/uci-defaults/94-obuspa_set_credential` | dropped `iopsys-environment.sh` branch + default password `"iopsys"`; identity now from the generic UCI confdir `/etc/board-db/config`; password empty by default |
-| `obuspa/files/etc/obuspa/usp_utils.sh` | hardcoded vendor prefix `X_IOPSYS_XX_` → `X_HRGW_` |
+| `bbfdm/Config_bbfdmd.in` | feed-wide vendor prefix `CONFIG_BBF_VENDOR_PREFIX` default `X_IOWRT_EU_` (iopsys) → `X_HRGW_`. This is the single source of truth consumed by bbfdm core DM, obuspa's `vendor_prefix`, and DM registration. |
+| `obuspa/files/etc/obuspa/usp_utils.sh` | script-level hardcoded fallback `X_IOPSYS_XX_` → `X_HRGW_` (matches the feed-wide default above) |
 | `obuspa/files/etc/init.d/obuspa` | `db -q get device.deviceinfo.*` (iopsys board-db binary) → `uci -c /etc/board-db/config get` |
 | `obuspa/Config.in` | **unchanged** — the vendor extension toggles stay `default y`. They are source-coupled: obuspa's `vendor_datamodel_ext.c` declares the operate-command arg arrays unconditionally, so building with them off trips `-Werror=unused-variable`. Disabling them cleanly would require patching obuspa C source (out of scope for a glue-only strip). The `X_IOPSYS_EU_*` names here are upstream obuspa symbols, not feed glue. |
 | `obuspa/Makefile` | `VENDOR_PREFIX` falls back to `X_HRGW_` when unset |
