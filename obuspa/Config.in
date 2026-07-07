@@ -32,21 +32,21 @@ config OBUSPA_MAX_CONTROLLERS_NUM
 
 config OBUSPA_DOWNLOAD_EXTENSION
 	bool "Adds Device.LocalAgent.X_IOPSYS_EU_Download()"
-	default n
+	default y
 	help
 	 Adds Device.LocalAgent.X_IOPSYS_EU_Download() operate command
 	 for local file download to cpe
 
 config OBUSPA_UPLOAD_EXTENSION
 	bool "Adds Device.LocalAgent.X_IOPSYS_EU_Upload()"
-	default n
+	default y
 	help
 	 Adds Device.LocalAgent.X_IOPSYS_EU_Upload() operate command
 	 for pull a file from cpe
 
 config OBUSPA_SESSION_EXTENSION
 	bool "Adds Device.LocalAgent.X_IOPSYS_EU_Session."
-	default n
+	default y
 	help
 	 Adds Device.LocalAgent.X_IOPSYS_EU_Session. object to simulate
 	 a CWMP like session
