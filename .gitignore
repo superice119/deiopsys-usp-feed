@@ -1,0 +1,7 @@
+# build artifacts
+*.ipk
+/artifacts/
+/dl/
+# editor/OS
+.DS_Store
+*.swp
