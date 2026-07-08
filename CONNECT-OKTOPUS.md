@@ -141,8 +141,64 @@ obuspa -p -v 4 2>&1 | grep -iE 'connect|received|sending|oktopus'
 | `MTP.1.Status` 查询报 schema invalid | 本 obuspa 版本无该参数，用 `netstat` + `-v4` 日志判断连接，别依赖 Status |
 | 想重新播种连接配置 | `rm -f /etc/obuspa/.boot /etc/obuspa/usp.db* /tmp/obuspa/fw_defaults && /etc/init.d/obuspa restart` |
 
-## 7. 固化为刷机默认（可选，尚未做）
+## 7. 刷机即自动连（factory-reset 模板，已随 feed 打包）
 
-当前配置是 `dbset` 手动写入、用于测试。若要刷机即自动连，可把 §3 参数写进
-`obuspa/files/etc/config/obuspa` 的 controller 段（UCI），或 obuspa 的
-factory_reset 模板，随 feed 一起打包。届时换控制器只改一处配置。
+§3 的手动 `dbset` 用于临时测试。本 feed 已把这套控制器配置固化成
+**UCI factory-reset 模板**，打包进 `obuspa/files/etc/config/obuspa` 的
+`config controller 'oktopus'` 段，刷机后**首次开机自动连接**，无需手动 dbset。
+
+### 工作原理
+
+obuspa 的 init 脚本（`/etc/init.d/obuspa` → `db_init()`）在**首次开机**
+（不存在 `/etc/obuspa/.boot` 标记时）会：
+1. `config_foreach configure_controller controller` 读取 UCI 的 controller 段；
+2. 生成 obuspa 的 factory-reset 文件 `/tmp/obuspa/fw_defaults`；
+3. obuspa 以 `-r /tmp/obuspa/fw_defaults` 启动，把配置播种进 `usp.db`。
+
+其中 `assigned_role_name 'full_access'` 会被 `get_role_index()` 自动映射到
+`Device.LocalAgent.ControllerTrust.Role.1`（本 feed 的全权限角色），
+`Host/Port/Path` 映射到 `Controller.1.MTP.1.WebSocket.*`。agent EndpointID
+仍由 `/etc/board-db/config/device` 的 OUI+序列号派生。
+
+### 打包的默认值（`config controller 'oktopus'`）
+
+```
+config controller 'oktopus'
+	option Enable '1'
+	option Protocol 'WebSocket'
+	option EndpointID 'oktopusController'      # 控制器自身 EID，勿改（除非换控制器）
+	option assigned_role_name 'full_access'    # ws:// 必须 full_access
+	option Host '39.97.250.156'                # ← 换控制器只改这里
+	option Port '8080'
+	option Path '/ws/agent'
+	option EnableEncryption '0'                # ws://；wss:// 改 '1' 并配证书
+```
+
+### 使用方法
+
+**A. 开箱即用（默认连 39.97.250.156）**
+刷机 → 设置设备身份 `/etc/board-db/config/device`（OUI/序列号）→ 开机即自动连。
+验证见 §4。
+
+**B. 换一个控制器**
+```sh
+uci set obuspa.oktopus.Host='<新控制器IP>'
+uci set obuspa.oktopus.Port='<端口>'
+uci set obuspa.oktopus.EndpointID='<控制器EID>'   # 非 Oktopus 默认时才需改
+uci commit obuspa
+# 重新播种（清 boot 标记 + 旧库，强制从 UCI 重建）：
+rm -f /etc/obuspa/.boot /etc/obuspa/usp.db* /tmp/obuspa/fw_defaults
+/etc/init.d/obuspa restart
+```
+> `reload_service` 走的是 `stop; start update`，`update` 会删 `.boot` 标记强制
+> 从 UCI 重新播种——即 `/etc/init.d/obuspa reload` 也能应用 UCI 改动。
+
+**C. 不想开机自动连（改回手动测试）**
+把该段 `option Enable '1'` 改成 `'0'`，或整段注释掉，再按 B 重新播种。
+
+### 注意
+
+- 打包的 `39.97.250.156` 是**测试控制器**。上线前按 B 改成正式控制器，
+  并把 `/etc/board-db/config/device` 的 `ACME/HRGW/00256D` 占位身份改成真实值。
+- 首次开机后会生成 `/etc/obuspa/.boot` 标记，之后重启**不会**再从 UCI 覆盖
+  （保护运行期通过控制器下发的配置）。要强制重新播种必须删标记（见 B）。
